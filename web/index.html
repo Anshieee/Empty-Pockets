@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Empty Pockets</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <img src="/logo.svg" alt="" width="40" height="40">
+  <h1>Empty Pockets</h1>
+  <button id="quit" type="button">Quit</button>
+</header>
+<main>
+  <p>See what a photo or document reveals. Then save a clean copy. Your files stay on this computer.</p>
+  <label id="drop">
+    <strong>Choose files</strong>
+    <span>or drop them here</span>
+    <input id="pick" type="file" multiple>
+  </label>
+  <p id="message" role="alert" hidden></p>
+  <div id="files" aria-live="polite"></div>
+</main>
+</body>
+</html>

@@ -22,6 +22,7 @@ commands:
   show <path>...    print what the files reveal
   empty <path>...   save a clean copy of each file, for example photo.clean.jpg
   check <path>...   return exit code 1 if a file leaks data, for CI and Git hooks
+  open              start the web page in your browser
   formats           list the supported formats
 
 A path can be a file or a folder.
@@ -59,6 +60,7 @@ func cli(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		"show":    cmdShow,
 		"empty":   cmdEmpty,
 		"check":   cmdCheck,
+		"open":    cmdOpen,
 		"formats": cmdFormats,
 	}
 	if cmd, ok := commands[fs.Arg(0)]; ok {

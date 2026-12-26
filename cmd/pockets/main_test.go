@@ -30,12 +30,12 @@ func folder(t *testing.T, files map[string][]byte) string {
 }
 
 func TestUsage(t *testing.T) {
-	for _, args := range [][]string{{}, {"nothing"}, {"show"}, {"show", "--wrong", "a"}, {"empty", "--accept-changes", "--reject-changes", "a"}, {"formats", "a"}} {
+	for _, args := range [][]string{{}, {"nothing"}, {"show"}, {"show", "--wrong", "a"}, {"empty", "--accept-changes", "--reject-changes", "a"}, {"formats", "a"}, {"open", "a"}, {"open", "--port", "70000"}} {
 		if code, _, stderr := run(args...); code != 2 || stderr == "" {
 			t.Errorf("%v: code %d, stderr %q", args, code, stderr)
 		}
 	}
-	for _, args := range [][]string{{"--help"}, {"show", "-h"}, {"empty", "--help"}, {"--version"}, {"formats"}} {
+	for _, args := range [][]string{{"--help"}, {"show", "-h"}, {"empty", "--help"}, {"--version"}, {"formats"}, {"open", "-h"}} {
 		if code, _, _ := run(args...); code != 0 {
 			t.Errorf("%v: code %d", args, code)
 		}
