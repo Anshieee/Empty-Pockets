@@ -74,3 +74,19 @@ jobs:
           cd "$RUNNER_TEMP"
           go run golang.org/x/perf/cmd/benchstat@v0.0.0-20261209194708-331cfee220ce main.txt pull-request.txt | tee compare.txt
           { echo '```text'; cat compare.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # Builds the release files without publishing them, so a mistake shows up before a tag.
+  release-test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --snapshot --clean

@@ -116,7 +116,7 @@ The file name can also leak data, for example `Offer letter Priya Sharma.docx`. 
 
 ## Performance
 
-The numbers below are targets. Measure them on one named laptop in week 1, then correct them.
+The numbers below are targets. The measured numbers are in [`benchmarks.md`](benchmarks.md).
 
 | Test | Target |
 | --- | --- |
@@ -146,6 +146,7 @@ Empty-Pockets/
   internal/
     engine/             detect, inspect, clean, verify, worker pool
     finding/            Finding type, groups, risk levels
+    handler/            the contract between the engine and the formats
     formats/
       all.go            one line per handler
       jpeg/  png/  docx/
@@ -156,6 +157,8 @@ Empty-Pockets/
   testdata/gen/         script that makes the test files
   docs/
     add-a-format.md     guide for contributors
+    how-it-works.md     the code in small steps
+    benchmarks.md       measured speed and memory
     threat-model.md
 ```
 
@@ -218,5 +221,21 @@ Settled on 26 December 2026.
 | Tracked changes in DOCX | Stop and ask. Scripts must pass `--accept-changes` or `--reject-changes`. | Both choices change the text of the document, so the tool must not guess |
 | PDF in v0.2 | Use [pdfcpu](https://github.com/pdfcpu/pdfcpu) | A PDF parser is too large for this project. pdfcpu is written in Go, is active and has the Apache-2.0 licence, which an MIT project can use. |
 | macOS | Build and test it in CI from v0.1. Mark it as experimental. | The tool needs no OS keychain, and the PulseEngine Go workflow already runs on macOS |
+
+Added while v0.1 was built, on 26 December 2026.
+
+| Topic | Decision | Reason |
+| --- | --- | --- |
+| Dates | The build plan has stages and no dates. The v0.2 milestone has no due date. | The maintainer asked for this |
+| Handler package | `Handler`, `Source` and `Env` are in `internal/handler` | The engine and all formats use them. In Go, two packages cannot import each other. |
+| `Inspect` result | `Inspect` can return findings together with an error | `show` can list the hidden data of a file that `empty` refuses |
+| Message texts | `exif.gps` is the text for `jpeg.exif.gps`, `png.exif.gps` and so on. The reason of a kept item is in the same file as `<id>.reason`. | Translators write each text once |
+| Data after the image | v0.1 reports that it exists. The offset, the size and the type are left for the issue about it. | Without a report, `check` would call such a file clean. Safety rule 1 says that dropped data is reported. |
+| Unknown parts in a DOCX | The tool drops a part that the visible text does not use, and reports it. If the visible text uses it (chart, SmartArt, embedded file, font, EMF, SVG or GIF image), the tool refuses the file. | Rule 1 says drop, but that can damage the visible document. Rule 6 says refuse. Refusing is the safer option. |
+| Hidden text, picture descriptions and links to local files in a DOCX | The tool keeps and reports them | They are part of the document, so the user decides |
+| Unused headers, footnotes and images in a DOCX | The tool removes them | Nobody can see them in the document |
+| Tracked changes of single table cells | The tool refuses the file | Word has special rules for these, and a wrong guess changes the text |
+| Existing clean copy | `empty` stops with an error when `photo.clean.jpg` exists | Rule 3 says that the tool never overwrites a file |
+| Large nested images | An image inside a DOCX can have 32 MB at most | It is held in memory |
 
 Before the PDF work starts, test that pdfcpu removes old versions of the text. If it does not, the handler must refuse those files.

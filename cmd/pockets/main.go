@@ -34,6 +34,9 @@ flags:
 type command func(ctx context.Context, args []string, stdout, stderr io.Writer) int
 
 func main() {
+	// Go then frees the memory of one file before it takes much more for the next one. This is a
+	// soft limit: a file that needs more still works.
+	debug.SetMemoryLimit(48 << 20)
 	// Ctrl+C stops the work, and the engine then deletes its temporary files.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	code := cli(ctx, os.Args[1:], os.Stdout, os.Stderr)

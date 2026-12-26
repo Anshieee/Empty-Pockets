@@ -1,6 +1,6 @@
 # Security Policy
 
-TODO: One sentence on what PROJECT_NAME protects. Security reports have high priority.
+People use Empty Pockets to remove private data before they send a file. Security reports have high priority.
 
 ## Supported versions
 
@@ -22,7 +22,7 @@ Use GitHub private vulnerability reporting:
    - The steps to reproduce the problem
    - The effect
 
-Do not include real secrets in your report. Use test values.
+Do not attach a real private file. Make a small file with invented data that shows the problem. The code in `testdata/gen` can help.
 
 ## What happens next
 
@@ -36,9 +36,15 @@ Please do not disclose the problem in public until a fix is released.
 
 **In scope:**
 
-- TODO: The attacks this project claims to stop.
+- Hidden data that is still in a clean copy, when the tool said that it removed it or did not report it
+- A damaged or changed original file
+- A file that makes the tool crash, hang or use a very large amount of memory or disk
+- A private value in an error, in a log or in the output of `pockets check`
+- Bypass of the `Host`, `Origin` or session token check of the web page
+- Access to the web page from another device on the network
 
 **Out of scope:**
 
 - Malware or other processes that run as your own user account
-- TODO: Known limits, documented in `docs/threat-model.md`.
+- Data that people can see in the file, watermarks and camera sensor patterns
+- The known limits in [`docs/threat-model.md`](docs/threat-model.md)
