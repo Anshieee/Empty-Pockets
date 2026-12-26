@@ -28,5 +28,12 @@
   "jpeg.icc": "This photo contains a colour profile.",
   "jpeg.icc.reason": "Without it, the colours can look wrong.",
   "jpeg.trailing": "This file contains extra data after the end of the picture.",
-  "jpeg.unknown": "This photo contains data that Empty Pockets does not know."
+  "jpeg.unknown": "This photo contains data that Empty Pockets does not know.",
+
+  "png.text": "This image contains a hidden text, such as a title, an author or a comment.",
+  "png.time": "This image contains the date and time of the last change.",
+  "png.icc": "This image contains a colour profile.",
+  "png.icc.reason": "Without it, the colours can look wrong.",
+  "png.trailing": "This file contains extra data after the end of the picture.",
+  "png.unknown": "This image contains data that Empty Pockets does not know."
 }

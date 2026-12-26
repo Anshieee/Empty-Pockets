@@ -5,5 +5,6 @@ func Samples() map[string][]byte {
 	return map[string][]byte{
 		"photo.jpg":       SecretJPEG(6),
 		"plain-photo.jpg": PlainJPEG(),
+		"image.png":       SecretPNG(),
 	}
 }

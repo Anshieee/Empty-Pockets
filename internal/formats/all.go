@@ -3,10 +3,12 @@ package formats
 
 import (
 	"github.com/The-Pulse-Engine/Empty-Pockets/internal/formats/jpeg"
+	"github.com/The-Pulse-Engine/Empty-Pockets/internal/formats/png"
 	"github.com/The-Pulse-Engine/Empty-Pockets/internal/handler"
 )
 
 // All has one line for each format.
 var All = []handler.Handler{
 	jpeg.Handler{},
+	png.Handler{},
 }
