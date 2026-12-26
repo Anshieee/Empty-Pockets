@@ -207,13 +207,26 @@ func (s *part) scrub(n *node) ([]*node, error) {
 				s.p.note("docx.hiddentext", "")
 			}
 		case "instrText":
-			s.path(n.plain())
+			s.field(n.plain())
 		case "fldSimple":
-			s.path(n.attr(nsW, "instr"))
+			s.field(n.attr(nsW, "instr"))
+		case "fldData":
+			s.p.note("docx.fielddata", "")
+			return nil, nil
+		case "alias", "tag": // the name of a form field
+			s.p.note("docx.label", n.attr(nsW, "val"))
+		case "bookmarkStart":
+			if v := n.attr(nsW, "name"); !strings.HasPrefix(v, "_") { // Word makes the names that start with _
+				s.p.note("docx.label", v)
+			}
 		}
 	}
 	if n.local == "dataBinding" { // it points to custom XML data, which goes
 		s.p.note("docx.customxml", "")
+		return nil, nil
+	}
+	if n.local == "creationId" { // the ID of a picture or shape, which stays the same in every copy
+		s.p.note("docx.rsid", "")
 		return nil, nil
 	}
 	s.attrs(n)
@@ -352,6 +365,14 @@ var localPath = regexp.MustCompile(`(?i)file:|\b[a-z]:[\\/]|^\\\\|["\s]\\\\\w`)
 func (s *part) path(text string) {
 	if localPath.MatchString(text) {
 		s.p.note("docx.localpath", strings.TrimSpace(text))
+	}
+}
+
+// field reports a field code that holds more than Word shows.
+func (s *part) field(code string) {
+	s.path(code)
+	if strings.HasPrefix(strings.TrimSpace(code), "ADDIN") {
+		s.p.note("docx.addin", strings.TrimSpace(code))
 	}
 }
 

@@ -16,7 +16,7 @@ Laptop: HP OMEN 16-xd0xxx, AMD Ryzen 7 7840HS (8 cores, 16 threads), Samsung MZV
 
 The folder test used new files, so a part of the data was still in the file cache of Windows. A test with an empty cache can be slower.
 
-A document needs more memory than a photo, because the tool holds one image of the document in memory. The largest allowed image has 32 MB.
+A document needs more memory than a photo, because the tool holds one image of the document in memory. The largest allowed image has 32 MB. In a folder, each worker can hold one image. Eight documents with an image of 30 MB each took 267 MB at the peak.
 
 ## Measure it yourself
 

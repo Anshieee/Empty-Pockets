@@ -44,7 +44,7 @@ Add the file to the list in `testdata/gen/samples.go`:
 "image.ppm": SecretPPM(),
 ```
 
-One of the engine tests reads this list. It fails when an ID has no text.
+Two engine tests read this list. One fails when an ID has no text. The other cuts each file at many places and fails when a cut file does not give an error.
 
 ## Step 2: write the handler
 
@@ -88,6 +88,7 @@ func walk(src handler.Source, dst io.Writer) ([]finding.Finding, error) {
 	var found []finding.Finding
 	r := bufio.NewReader(io.NewSectionReader(src, 0, src.Size))
 	pos := 0
+	var width, height int64
 	for lines := 0; lines < 3; { // "P6", the size and the largest colour value
 		line, err := r.ReadSlice('\n')
 		if err != nil {
@@ -104,16 +105,24 @@ func walk(src handler.Source, dst io.Writer) ([]finding.Finding, error) {
 			})
 		} else {
 			lines++
+			if lines == 2 {
+				fmt.Sscan(string(line), &width, &height)
+			}
 			if _, err := dst.Write(line); err != nil {
 				return found, err
 			}
 		}
 		pos += len(line)
 	}
-	_, err := io.Copy(dst, r)
+	n, err := io.Copy(dst, r)
+	if err == nil && (width < 1 || height < 1 || n%3 != 0 || n/3/width != height || n/3%width != 0) {
+		err = handler.Damaged("the picture data has the wrong size")
+	}
 	return found, err
 }
 ```
+
+The last check is important. A file that is cut in the middle must give an error.
 
 `Inspect` and `Clean` use the same `walk` function. This is the pattern in the JPEG handler too. The report and the clean copy then always agree.
 

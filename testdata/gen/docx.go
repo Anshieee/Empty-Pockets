@@ -112,7 +112,9 @@ func SecretFiles() map[string]string {
 	f := Files(`<w:p w:rsidR="00CA0001" w14:paraId="1A2B3C4D"><w:commentRangeStart w:id="0"/><w:r><w:t>Hello</w:t></w:r><w:commentRangeEnd w:id="0"/>` +
 		`<w:r><w:commentReference w:id="0"/></w:r><w:r><w:footnoteReference w:id="2"/></w:r></w:p>` +
 		`<w:p><w:permStart w:id="5" w:ed="asha-CANARY@example.com"/><w:r><w:t xml:space="preserve">visible </w:t></w:r><w:permEnd w:id="5"/>` +
-		Image("rId10", "Asha at home CANARY.jpg", "a colour pattern") + `</w:p>` +
+		Image("rId10", "Asha at home CANARY.jpg", "a colour pattern") +
+		`<w:r><w:fldChar w:fldCharType="begin"><w:fldData>Q0FOQVJZ</w:fldData></w:fldChar></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>` +
+		`<a16:creationId xmlns:a16="http://schemas.microsoft.com/office/drawing/2014/main" id="{CANARY-ID}"/></w:p>` +
 		`<w:p><w:hyperlink r:id="rId11"><w:r><w:t>a link</w:t></w:r></w:hyperlink></w:p>` +
 		`<w:sdt><w:sdtPr><w:dataBinding w:xpath="/x/CANARY" w:storeItemID="{1}"/></w:sdtPr><w:sdtContent><w:p><w:r><w:t>form text</w:t></w:r></w:p></w:sdtContent></w:sdt>` +
 		`<v:other xmlns:v="http://example.com/other-program">CANARY</v:other>` +
@@ -155,6 +157,15 @@ func SecretFiles() map[string]string {
 	f["docProps/custom.xml"] = xmlHead + `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="2" name="Client"><vt:lpwstr>CANARY</vt:lpwstr></property></Properties>`
 	f["word/no-link.xml"] = `<x>CANARY</x>`
 	return f
+}
+
+// KeptDOCX has the hidden data that is a part of the document and stays.
+func KeptDOCX() []byte {
+	f := Files(`<w:p><w:bookmarkStart w:id="0" w:name="_GoBack"/><w:bookmarkStart w:id="1" w:name="salary_table"/><w:r><w:rPr><w:vanish/></w:rPr><w:t>hidden</w:t></w:r>` +
+		`<w:hyperlink r:id="rId1"><w:r><w:t>file</w:t></w:r></w:hyperlink><w:r><w:instrText xml:space="preserve"> ADDIN CITATION {"library":"asha"} </w:instrText></w:r>` + Image("rId2", "Object", "a colour pattern") + `</w:p>`)
+	f["word/_rels/document.xml.rels"] = Rels(Rel("rId1", "hyperlink", "file:///C:/Users/asha/plan.docx"), Rel("rId2", "image", "media/image1.jpeg"))
+	f["word/media/image1.jpeg"] = string(PlainJPEG())
+	return Zip(f, time.Time{})
 }
 
 func SecretDOCX() []byte {

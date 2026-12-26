@@ -233,6 +233,7 @@ Added while v0.1 was built, on 26 December 2026.
 | Data after the image | v0.1 reports that it exists. The offset, the size and the type are left for the issue about it. | Without a report, `check` would call such a file clean. Safety rule 1 says that dropped data is reported. |
 | Unknown parts in a DOCX | The tool drops a part that the visible text does not use, and reports it. If the visible text uses it (chart, SmartArt, embedded file, font, EMF, SVG or GIF image), the tool refuses the file. | Rule 1 says drop, but that can damage the visible document. Rule 6 says refuse. Refusing is the safer option. |
 | Hidden text, picture descriptions and links to local files in a DOCX | The tool keeps and reports them | They are part of the document, so the user decides |
+| Tags inside the text of a DOCX | The tool removes or reports known private tags, removes tags of other programs, and copies the other Office tags | A full list of safe tags has many hundreds of entries, and a missing one breaks a document. The threat model names this limit. |
 | Unused headers, footnotes and images in a DOCX | The tool removes them | Nobody can see them in the document |
 | Tracked changes of single table cells | The tool refuses the file | Word has special rules for these, and a wrong guess changes the text |
 | Existing clean copy | `empty` stops with an error when `photo.clean.jpg` exists | Rule 3 says that the tool never overwrites a file |

@@ -270,3 +270,45 @@ func TestJSON(t *testing.T) {
 		t.Fatalf("report = %s", b)
 	}
 }
+
+// Safety rules 6 and 9, for every format: a cut file gives an error, no output and no value.
+func TestCutFiles(t *testing.T) {
+	for name, b := range gen.Samples() {
+		dir := t.TempDir()
+		path := filepath.Join(dir, name)
+		e := newEngine()
+		e.Changes = handler.AcceptChanges
+		for i := 1; i < 40; i++ {
+			n := max(16, len(b)*i/40) // every format has its mark in the first 16 bytes
+			if bytes.HasSuffix(b, []byte(gen.Canary)) && n > len(b)-40 {
+				continue // this cuts only the extra data after the picture
+			}
+			if err := os.WriteFile(path, b[:n], 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if strings.HasSuffix(name, ".docx") && n < 64 {
+				continue // too short to hold the name of a part
+			}
+			r := e.Empty(ctx, path)
+			if r.Err == nil || r.Output != "" || r.Skipped != "" {
+				t.Errorf("%s cut at %d: output %q, skipped %q, error %v", name, n, r.Output, r.Skipped, r.Err)
+			} else if strings.Contains(r.Err.Error(), gen.Canary) {
+				t.Errorf("%s cut at %d: the error has a value: %v", name, n, r.Err)
+			}
+			wantFiles(t, dir, name)
+		}
+	}
+}
+
+// Safety rule 10: code makes every test file, so testdata holds only code.
+func TestOnlyGeneratedTestFiles(t *testing.T) {
+	err := filepath.WalkDir(filepath.Join("..", "..", "testdata"), func(path string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && filepath.Ext(path) != ".go" {
+			t.Errorf("%s is not Go code. Make this file in testdata/gen and do not commit it.", path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

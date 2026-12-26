@@ -1,0 +1,63 @@
+name: Pull request
+
+# Extra checks for pull requests. They are not in ci.yml, because every job of a workflow that
+# runs on main becomes a required check there, and these must not block a merge.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Experimental: a red result here does not block a merge.
+  macos:
+    name: macOS (experimental)
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./... ./testdata/gen/...
+      - run: go test ./...
+
+  # Compares the speed of the pull request with main. The numbers are in the job summary.
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Run the benchmarks on both versions
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          bench() { go test -run '^$' -bench . -benchmem -count 6 ./internal/engine | tee "$RUNNER_TEMP/$1.txt"; }
+          bench pull-request
+          git checkout --quiet "$BASE"
+          bench main
+      - name: Compare
+        run: |
+          cd "$RUNNER_TEMP"
+          go run golang.org/x/perf/cmd/benchstat@v0.0.0-20261209194708-331cfee220ce main.txt pull-request.txt | tee compare.txt
+          { echo '```text'; cat compare.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # Builds the release files without publishing them, so a mistake shows up before a tag.
+  release-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --snapshot --clean

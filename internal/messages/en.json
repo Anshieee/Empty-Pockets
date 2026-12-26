@@ -54,6 +54,7 @@
   "docx.template": "This document contains the location of its template. That can include a user name or a server name.",
   "docx.imagename": "This document contains the original file names of its pictures.",
   "docx.customxml": "This document contains hidden data for forms or other programs.",
+  "docx.fielddata": "This document contains hidden data of a field.",
   "docx.unknown": "This document contains data that Empty Pockets does not know or that nobody can see in the text.",
   "docx.app": "This document tells which program and version made it.",
   "docx.rsid": "This document contains edit session numbers. They can show that two documents come from the same computer.",
@@ -62,6 +63,10 @@
   "docx.hiddentext.reason": "It is a part of the text, so you must decide. Show the hidden text in Word to read it.",
   "docx.localpath": "This document contains a link to a file on a computer or a company network.",
   "docx.localpath.reason": "It is a part of the text, so you must decide. Remove the link in Word if you do not want it.",
+  "docx.addin": "This document contains data from an add-in, such as a citation manager. It can include account numbers and notes.",
+  "docx.addin.reason": "Without it, the add-in cannot update the citations. To remove it, select all text in Word and press Ctrl+Shift+F9.",
+  "docx.label": "This document contains names of bookmarks or form fields that the text does not show.",
+  "docx.label.reason": "Links and forms in the document can need them. Read the names before you send the file.",
   "docx.alttext": "This document contains descriptions of its pictures.",
   "docx.alttext.reason": "People who use a screen reader need them. Read them before you send the file."
 }

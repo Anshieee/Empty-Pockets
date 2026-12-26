@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"regexp"
 	"strings"
@@ -98,7 +99,7 @@ func TestCleanRemovesEverySecret(t *testing.T) {
 		if strings.Contains(name+data, gen.Canary) {
 			t.Errorf("a secret is still in %s", name)
 		}
-		if strings.Contains(data, "00CA0001") || strings.Contains(data, "1A2B3C4D") || strings.Contains(data, "5E6F7A8B") {
+		if strings.Contains(data, "00CA0001") || strings.Contains(data, "1A2B3C4D") || strings.Contains(data, "5E6F7A8B") || strings.Contains(data, "Q0FOQVJZ") {
 			t.Errorf("an edit session number is still in %s", name)
 		}
 	}
@@ -134,7 +135,7 @@ func TestShow(t *testing.T) {
 		"docx.thumbnail": "", "docx.unusedimage": "unused", "docx.unusednote": "an old note", "docx.permission": "asha", "docx.properties": "Client: CANARY",
 		"docx.time": "created 2026-01-14", "docx.edittime": "95 minutes", "docx.template": "", "docx.imagename": "Asha at home", "docx.customxml": "",
 		"docx.unusedlink": "https://example.com/CANARY", "docx.unknown": "word/no-link.xml", "docx.app": "Word", "docx.rsid": "", "docx.commentmark": "",
-		"docx.setting": "docVars", "docx.alttext": "a colour pattern", "jpeg.exif.gps": "word/media/image1.jpeg, APP1",
+		"docx.setting": "docVars", "docx.fielddata": "", "docx.alttext": "a colour pattern", "jpeg.exif.gps": "word/media/image1.jpeg, APP1",
 	} {
 		if got, ok := values[id]; !ok || !strings.Contains(got, want) {
 			t.Errorf("%s = %q, want %q", id, got, want)
@@ -209,21 +210,20 @@ func TestDeletedImageGoes(t *testing.T) {
 }
 
 func TestKeptItemsAreReported(t *testing.T) {
-	f := gen.Files(`<w:p><w:r><w:rPr><w:vanish/></w:rPr><w:t>hidden</w:t></w:r><w:hyperlink r:id="rId1"><w:r><w:t>file</w:t></w:r></w:hyperlink></w:p>`)
-	f["word/_rels/document.xml.rels"] = gen.Rels(gen.Rel("rId1", "hyperlink", "file:///C:/Users/asha/plan.docx"))
-	fs, err := inspect(gen.Zip(f, time.Time{}))
+	fs, err := inspect(gen.KeptDOCX())
 	if err != nil {
 		t.Fatal(err)
 	}
-	var ids []string
+	var got []string
 	for _, f := range fs {
 		if f.Action != finding.Keep {
 			t.Errorf("%s has the action %s", f.ID, f.Action)
 		}
-		ids = append(ids, f.ID)
+		got = append(got, f.ID+"="+f.Value)
 	}
-	if strings.Join(ids, " ") != "docx.hiddentext docx.localpath" {
-		t.Errorf("IDs = %v", ids)
+	want := `docx.hiddentext=; docx.localpath=file:///C:/Users/asha/plan.docx; docx.addin=ADDIN CITATION {"library":"asha"}; docx.label=salary_table; docx.alttext=a colour pattern`
+	if strings.Join(got, "; ") != want {
+		t.Errorf("findings\n got %s\nwant %s", strings.Join(got, "; "), want)
 	}
 }
 
@@ -284,6 +284,21 @@ func TestRefusedFiles(t *testing.T) {
 				t.Fatalf("Inspect error = %v, want %v", err, tt.want)
 			}
 		})
+	}
+}
+
+// The default limits must give an error too. If Detect does not know the file, check skips it.
+func TestDamagedAndLargeFilesAreStillWordFiles(t *testing.T) {
+	whole := gen.SecretDOCX()
+	many := gen.Files("")
+	for i := range handler.DefaultLimits.Files {
+		many[fmt.Sprintf("x%d", i)] = ""
+	}
+	e := &engine.Engine{Handlers: formats.All, Limits: handler.DefaultLimits}
+	for name, b := range map[string][]byte{"cut": whole[:len(whole)/2], "no directory": whole[:len(whole)-30], "too many entries": gen.Zip(many, time.Time{})} {
+		if _, err := cleanWith(t, b, e); err == nil || errors.Is(err, handler.ErrUnsupported) {
+			t.Errorf("%s: error = %v", name, err)
+		}
 	}
 }
 

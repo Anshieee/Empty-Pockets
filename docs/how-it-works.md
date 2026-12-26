@@ -94,6 +94,8 @@ A DOCX file is a ZIP file. Inside are XML files and images. This is the largest 
 
 **Cleaning the XML.** `scrub.go` looks at one paragraph or table at a time. It removes comment marks, edit session numbers and the names of the original picture files.
 
+Here, the guest list has a limit. The tool has a guest list for the parts of the document and for its settings. But inside the text, Word uses many hundreds of tags, and the text breaks if one is missing. So inside the text, the tool has a list of tags to remove or report, and it copies the other tags that belong to Office. Tags from other programs go.
+
 **Tracked changes.** Word stores deleted text inside a `del` tag and new text inside an `ins` tag. "Accept" keeps the `ins` text and drops the `del` text. "Reject" does the opposite. When somebody deletes the end of a paragraph, two paragraphs become one. The small type `joiner` does this.
 
 **Writing XML back.** Go can read XML, but it changes the names when it writes. Word then says that the file is damaged. So `xml.go` keeps the original bytes of each tag and writes those bytes.

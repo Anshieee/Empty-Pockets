@@ -61,11 +61,31 @@ func (Handler) Detect(src handler.Source) bool {
 		return false
 	}
 	z, err := zipx.Open(src, handler.DefaultLimits)
-	if err != nil || z.Find(contentTypes) == nil {
-		return false
+	if err != nil {
+		return looksLikeWord(src)
+	}
+	if z.Find(contentTypes) == nil {
+		return z.Find("word/document.xml") != nil
 	}
 	b, err := z.Read(z.Find(contentTypes), maxTree)
-	return err == nil && (bytes.Contains(b, []byte("wordprocessingml.")) || bytes.Contains(b, []byte("application/vnd.ms-word.")))
+	if err != nil {
+		return looksLikeWord(src)
+	}
+	return bytes.Contains(b, []byte("wordprocessingml.")) || bytes.Contains(b, []byte("application/vnd.ms-word."))
+}
+
+// looksLikeWord finds a Word document that is damaged or goes over a limit. Without this, the
+// file has no known format, and pockets check skips it instead of reporting an error.
+func looksLikeWord(src handler.Source) bool {
+	const part = 64 << 10
+	b := make([]byte, part)
+	for _, off := range []int64{0, max(0, src.Size-part)} { // the names are at the start and the end
+		n, _ := src.ReadAt(b, off)
+		if bytes.Contains(b[:n], []byte("word/")) || bytes.Contains(b[:n], []byte(contentTypes)) {
+			return true
+		}
+	}
+	return false
 }
 
 // encrypted finds a password-protected Office file. It is not a ZIP file but an older kind of

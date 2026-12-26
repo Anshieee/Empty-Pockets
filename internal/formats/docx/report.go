@@ -47,6 +47,7 @@ var kinds = []kind{
 	{"docx.imagename", finding.Identity, finding.Medium, finding.Remove},
 	{"docx.customxml", finding.Hidden, finding.Medium, finding.Remove},
 	{"docx.unusedlink", finding.Hidden, finding.Medium, finding.Remove},
+	{"docx.fielddata", finding.Hidden, finding.Medium, finding.Remove},
 	{"docx.unknown", finding.Hidden, finding.Medium, finding.Remove},
 	{"docx.app", finding.Device, finding.Low, finding.Remove},
 	{"docx.rsid", finding.History, finding.Low, finding.Remove},
@@ -54,6 +55,8 @@ var kinds = []kind{
 	{"docx.setting", finding.Hidden, finding.Low, finding.Remove},
 	{"docx.hiddentext", finding.Hidden, finding.High, finding.Keep},
 	{"docx.localpath", finding.Device, finding.Medium, finding.Keep},
+	{"docx.addin", finding.Hidden, finding.Medium, finding.Keep},
+	{"docx.label", finding.Hidden, finding.Low, finding.Keep},
 	{"docx.alttext", finding.Identity, finding.Low, finding.Keep},
 }
 
