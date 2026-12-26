@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Check Go formatting
+        if: runner.os == 'Linux'
+        run: bash scripts/check-gofmt.sh
+      - name: Test the formatting check
+        if: runner.os == 'Linux'
+        run: bash scripts/test-check-gofmt.sh
+      # Go skips testdata in ./... patterns, so the generator is named in full.
+      - run: go vet ./... ./testdata/gen/...
+      - name: Test
+        if: runner.os == 'Windows'
+        run: go test ./...
+      - name: Test with the race detector
+        if: runner.os == 'Linux'
+        run: go test -race ./...

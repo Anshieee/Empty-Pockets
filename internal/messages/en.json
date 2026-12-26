@@ -1,0 +1,32 @@
+{
+  "exif.gps": "This photo contains the GPS position of the place where you took it.",
+  "exif.owner": "This photo contains the name of its owner, author or computer.",
+  "exif.serial": "This photo contains the serial number of the camera or lens. It can link this photo to your other photos.",
+  "exif.thumbnail": "This photo contains a small second copy of the picture. It can show parts that you cut off or covered.",
+  "exif.camera": "This photo tells which camera or phone you used.",
+  "exif.time": "This photo contains the date and time when you took or changed it.",
+  "exif.description": "This photo contains a hidden title or comment.",
+  "exif.makernote": "This photo contains private data from the camera maker. Nobody outside the company knows all that is in it.",
+  "exif.uniqueid": "This photo contains an ID number that belongs only to this photo.",
+  "exif.software": "This photo tells which app or system version saved it.",
+  "exif.other": "This photo contains camera settings, such as the exposure time.",
+  "exif.orientation": "This photo stores how a viewer must turn it.",
+  "exif.orientation.reason": "Without it, the photo turns on its side.",
+
+  "xmp.gps": "This picture contains a GPS position in its edit data.",
+  "xmp.place": "This picture contains the name of a place.",
+  "xmp.person": "This picture contains the name of its author or of a person in it.",
+  "xmp.serial": "This picture contains the serial number of the camera or lens.",
+  "xmp.history": "This picture contains its edit history or the ID of the file it comes from.",
+  "xmp.time": "This picture contains the date and time when somebody made or changed it.",
+  "xmp.software": "This picture tells which app made it.",
+  "xmp.other": "This picture contains other data from an app.",
+
+  "jpeg.comment": "This photo contains a hidden comment.",
+  "jpeg.thumbnail": "This photo contains a small second copy of the picture. It can show parts that you cut off or covered.",
+  "jpeg.photoshop": "This photo contains data from a photo editor, such as a title, an author or a place.",
+  "jpeg.icc": "This photo contains a colour profile.",
+  "jpeg.icc.reason": "Without it, the colours can look wrong.",
+  "jpeg.trailing": "This file contains extra data after the end of the picture.",
+  "jpeg.unknown": "This photo contains data that Empty Pockets does not know."
+}
