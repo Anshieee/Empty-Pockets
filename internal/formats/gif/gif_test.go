@@ -191,3 +191,61 @@ func TestBadFiles(t *testing.T) {
 		})
 	}
 }
+
+func TestLoopExtensionDropsExtraSubBlocks(t *testing.T) {
+	extra := append([]byte{0x21, 0xFF, 0x0B}, "NETSCAPE2.0"...)
+	extra = append(extra, 0x03, 0x01, 0x00, 0x00) // normal loop sub-block
+	extra = append(extra, 0x06)
+	extra = append(extra, "SECRET"...)
+	extra = append(extra, 0x00)
+
+	in := gen.GIFWith(gen.PlainGIF(), extra)
+	fs := inspect(t, in)
+	found := false
+	for _, f := range fs {
+		if f.ID == "gif.application" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("expected gif.application finding for extra loop sub-block, got %v", fs)
+	}
+	out, err := clean(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(out, []byte("SECRET")) {
+		t.Fatal("extra NETSCAPE2.0 sub-block text remained in clean output")
+	}
+	if !bytes.Contains(out, []byte("NETSCAPE2.0")) {
+		t.Fatal("NETSCAPE2.0 loop block was dropped")
+	}
+}
+
+func TestPlainTextAndExtraGCEDropped(t *testing.T) {
+	plainExt := append([]byte{0x21, 0x01, 0x0C}, make([]byte, 12)...)
+	plainExt = append(plainExt, 0x06)
+	plainExt = append(plainExt, "HIDDEN"...)
+	plainExt = append(plainExt, 0x00)
+
+	gceExtra := []byte{0x21, 0xF9, 0x04, 0x04, 0x05, 0x00, 0x00, 0x05, 'X', 'T', 'R', 'A', '!', 0x00}
+
+	in := gen.GIFWith(gen.PlainGIF(), plainExt, gceExtra)
+	fs := inspect(t, in)
+	if len(fs) < 2 {
+		t.Fatalf("expected findings for plain text and extra GCE data, got %v", fs)
+	}
+	out, err := clean(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(out, []byte("HIDDEN")) {
+		t.Fatal("plain text extension remained in clean output")
+	}
+	if bytes.Contains(out, []byte("XTRA!")) {
+		t.Fatal("extra GCE sub-block remained in clean output")
+	}
+	if fs2 := inspect(t, out); finding.Leaks(fs2) {
+		t.Fatalf("clean copy still reports findings: %v", fs2)
+	}
+}

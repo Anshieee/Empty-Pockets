@@ -73,15 +73,13 @@ func gifApp(name string, payload []byte) []byte {
 func gifXMP(packet string) []byte {
 	b := []byte{0x21, 0xFF, 0x0B}
 	b = append(b, "XMP DataXMP"...)
-	payload := []byte(packet)
-	// 256-byte magic trailer (the block terminator serves as the trailer's final 0x00).
-	magic := make([]byte, 0, 256)
-	magic = append(magic, 0x01)
-	for i := 0xFF; i >= 0x01; i-- {
-		magic = append(magic, byte(i))
+	b = append(b, packet...)
+	// 258-byte magic trailer (0x01, 0xFF down to 0x00, plus terminating 0x00), no sub-blocks.
+	b = append(b, 0x01)
+	for i := 0xFF; i >= 0x00; i-- {
+		b = append(b, byte(i))
 	}
-	payload = append(payload, magic...)
-	b = append(b, gifSubBlocks(payload)...)
+	b = append(b, 0x00)
 	return b
 }
 

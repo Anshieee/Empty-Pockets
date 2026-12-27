@@ -38,9 +38,9 @@ const (
 )
 
 var xmpTrailer = func() []byte {
-	b := make([]byte, 0, 257)
+	b := make([]byte, 0, 258)
 	b = append(b, 0x01)
-	for i := 0xFF; i >= 0x01; i-- {
+	for i := 0xFF; i >= 0x00; i-- {
 		b = append(b, byte(i))
 	}
 	b = append(b, 0x00)
@@ -184,15 +184,14 @@ func (w *walker) extension(ctx context.Context, pos int64) (int64, error) {
 	}
 	label := h[1]
 	switch label {
-	case labelGCE, labelPlain:
-		// Graphic/rendering extensions are kept.
+	case labelGCE:
+		return w.graphicControl(ctx, pos)
+	case labelPlain:
 		n, err := w.blockSize(pos)
 		if err != nil {
 			return 0, err
 		}
-		if err := w.copyN(ctx, pos, n); err != nil {
-			return 0, err
-		}
+		w.add("gif.unknown", finding.Hidden, finding.Medium, fmt.Sprintf("plain text extension, %d bytes", n), fmt.Sprintf("extension, offset %d", pos), pos, finding.Remove)
 		return n, nil
 	case labelComment:
 		return w.comment(pos)
@@ -207,6 +206,50 @@ func (w *walker) extension(ctx context.Context, pos int64) (int64, error) {
 		w.add("gif.unknown", finding.Hidden, finding.Medium, fmt.Sprintf("extension label 0x%02X, %d bytes", label, n), fmt.Sprintf("extension, offset %d", pos), pos, finding.Remove)
 		return n, nil
 	}
+}
+
+func (w *walker) graphicControl(ctx context.Context, pos int64) (int64, error) {
+	// Normal form: 0x21 0xF9 0x04 <4 bytes> 0x00 (8 bytes total).
+	n, err := w.blockSize(pos)
+	if err != nil {
+		return 0, err
+	}
+	where := fmt.Sprintf("graphic control extension, offset %d", pos)
+	if n == 8 {
+		b, err := handler.ReadAt(w.src, pos+2, 1)
+		if err != nil {
+			return 0, err
+		}
+		if b[0] == 4 {
+			if err := w.copyN(ctx, pos, 8); err != nil {
+				return 0, err
+			}
+			return 8, nil
+		}
+	}
+	if pos+3 <= w.src.Size {
+		b, err := handler.ReadAt(w.src, pos+2, 1)
+		if err != nil {
+			return 0, err
+		}
+		if b[0] == 4 && pos+7 <= w.src.Size {
+			payload, err := handler.ReadAt(w.src, pos+3, 4)
+			if err != nil {
+				return 0, err
+			}
+			w.add("gif.unknown", finding.Hidden, finding.Medium, fmt.Sprintf("extra data in graphic control extension, %d bytes", n-8), where, pos, finding.Remove)
+			out := make([]byte, 0, 8)
+			out = append(out, extIntroducer, labelGCE, 4)
+			out = append(out, payload...)
+			out = append(out, 0x00)
+			if err := w.write(out); err != nil {
+				return 0, err
+			}
+			return n, nil
+		}
+	}
+	w.add("gif.unknown", finding.Hidden, finding.Medium, fmt.Sprintf("graphic control extension, %d bytes", n), where, pos, finding.Remove)
+	return n, nil
 }
 
 func (w *walker) comment(pos int64) (int64, error) {
@@ -243,14 +286,7 @@ func (w *walker) application(ctx context.Context, pos int64) (int64, error) {
 	where := fmt.Sprintf("application extension, offset %d", pos)
 	switch name {
 	case "NETSCAPE2.0", "ANIMEXTS1.0":
-		n, err := w.blockSize(pos)
-		if err != nil {
-			return 0, err
-		}
-		if err := w.copyN(ctx, pos, n); err != nil {
-			return 0, err
-		}
-		return n, nil
+		return w.loopExtension(pos, name, where)
 	case "XMP DataXMP":
 		return w.xmpExtension(pos, where)
 	default:
@@ -263,69 +299,88 @@ func (w *walker) application(ctx context.Context, pos int64) (int64, error) {
 	}
 }
 
-func (w *walker) xmpExtension(pos int64, where string) (int64, error) {
-	// XMP in GIF is stored as an application extension whose payload is the XMP packet
-	// followed by a 257-byte magic trailer. The payload is not sub-block framed.
-	// We scan for the magic trailer to find the end.
-	end, err := w.findXMPEnd(pos + 14)
-	if err == nil {
-		payloadLen := end - (pos + 14) - int64(len(xmpTrailer))
-		if payloadLen < 0 {
-			payloadLen = 0
+func (w *walker) loopExtension(pos int64, name, where string) (int64, error) {
+	// 0x21 0xFF 0x0B <11-byte name> <sub-blocks>
+	// Keep only the normal loop sub-block (3 bytes, first byte 0x01) and drop/report anything else.
+	n, err := w.blockSize(pos)
+	if err != nil {
+		return 0, err
+	}
+	subStart := pos + 14
+	if subStart >= w.src.Size {
+		return 0, handler.Damaged("the application extension ends too early, at offset %d", pos)
+	}
+	sbLen, err := handler.ReadAt(w.src, subStart, 1)
+	if err != nil {
+		return 0, err
+	}
+	if sbLen[0] == 3 && subStart+4 <= w.src.Size {
+		data, err := handler.ReadAt(w.src, subStart+1, 3)
+		if err != nil {
+			return 0, err
 		}
-		payload := []byte{}
-		if payloadLen > 0 && payloadLen <= maxMeta {
-			payload, err = handler.ReadAt(w.src, pos+14, int(payloadLen))
+		if data[0] == 0x01 {
+			// Normal loop sub-block is 5 bytes total: 0x03 0x01 <lo> <hi> 0x00.
+			if n > 19 {
+				w.add("gif.application", finding.Hidden, finding.Medium, fmt.Sprintf("%s extra data (%d bytes)", name, n-19), where, pos, finding.Remove)
+			}
+			hdr, err := handler.ReadAt(w.src, pos, 14)
+			if err != nil {
+				return 0, err
+			}
+			out := make([]byte, 0, 19)
+			out = append(out, hdr...)
+			out = append(out, 0x03)
+			out = append(out, data...)
+			out = append(out, 0x00)
+			if err := w.write(out); err != nil {
+				return 0, err
+			}
+			return n, nil
+		}
+	}
+	w.add("gif.application", finding.Hidden, finding.Medium, name, where, pos, finding.Remove)
+	return n, nil
+}
+
+func (w *walker) xmpExtension(pos int64, where string) (int64, error) {
+	// Per the XMP spec, the magic trailer (258 bytes: 0x01, 0xFF..0x00, 0x00) is framed so
+	// a normal sub-block walk lands right at the end of the extension.
+	n, err := w.subBlocksSize(pos + 14)
+	if err != nil {
+		return 0, err
+	}
+	var payload []byte
+	if n > int64(len(xmpTrailer)) {
+		tail, err := handler.ReadAt(w.src, pos+14+n-int64(len(xmpTrailer)), len(xmpTrailer))
+		if err != nil {
+			return 0, err
+		}
+		if bytes.Equal(tail, xmpTrailer) {
+			pLen := n - int64(len(xmpTrailer))
+			if pLen > maxMeta {
+				pLen = maxMeta
+			}
+			if pLen > 0 {
+				payload, err = handler.ReadAt(w.src, pos+14, int(pLen))
+				if err != nil {
+					return 0, err
+				}
+			}
+		} else {
+			payload, _, err = w.readSubBlocks(pos+14, maxMeta)
 			if err != nil {
 				return 0, err
 			}
 		}
-		w.addAll(xmp.Findings(payload, "gif", where))
-		return end - pos, nil
-	}
-	// Fallback: normal sub-block framed extension.
-	payload, n, err2 := w.readSubBlocks(pos+14, maxMeta)
-	if err2 != nil {
-		return 0, err
-	}
-	w.addAll(xmp.Findings(payload, "gif", where))
-	return 2 + 1 + 11 + n, nil
-}
-
-func (w *walker) findXMPEnd(dataStart int64) (int64, error) {
-	// Scan for the XMP magic trailer. Limit scan to maxMeta + trailer size.
-	limit := dataStart + int64(maxMeta) + int64(len(xmpTrailer))
-	if limit > w.src.Size {
-		limit = w.src.Size
-	}
-	const chunk = 32 << 10
-	overlap := len(xmpTrailer) - 1
-	buf := make([]byte, chunk+overlap)
-	carry := 0
-	for off := dataStart; off < limit; {
-		want := chunk
-		if off+int64(want) > limit {
-			want = int(limit - off)
-		}
-		b, err := handler.ReadAt(w.src, off, want)
+	} else {
+		payload, _, err = w.readSubBlocks(pos+14, maxMeta)
 		if err != nil {
 			return 0, err
 		}
-		copy(buf[carry:], b)
-		n := carry + len(b)
-		hay := buf[:n]
-		if idx := bytes.Index(hay, xmpTrailer); idx >= 0 {
-			return off - int64(carry) + int64(idx) + int64(len(xmpTrailer)), nil
-		}
-		if n >= overlap {
-			copy(buf[:overlap], hay[n-overlap:n])
-			carry = overlap
-		} else {
-			carry = n
-		}
-		off += int64(len(b))
 	}
-	return 0, handler.Damaged("the XMP application extension does not end, at offset %d", dataStart-14)
+	w.addAll(xmp.Findings(payload, "gif", where))
+	return 14 + n, nil
 }
 
 // blockSize returns the total size of a generic extension block starting at pos (pointing to 0x21).
